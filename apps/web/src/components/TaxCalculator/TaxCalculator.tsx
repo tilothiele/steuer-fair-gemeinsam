@@ -12,7 +12,7 @@ import { TaxCalculationResult as TaxResultComponent } from './TaxCalculationResu
 import { TaxApiService } from '../../services/api';
 import { LoadingSpinner } from '../UI/LoadingSpinner';
 import { ErrorMessage } from '../UI/ErrorMessage';
-import { Calculator, Save, FileDown } from 'lucide-react';
+import { FileDown } from 'lucide-react';
 
 interface TaxCalculatorProps {
   user?: User;
@@ -58,9 +58,12 @@ export const TaxCalculator: React.FC<TaxCalculatorProps> = ({ user }) => {
 
   const [result, setResult] = useState<TaxCalculationResult | null>(null);
   const [loading, setLoading] = useState(false);
+  const [pending, setPending] = useState<'save' | 'calc' | 'pdf' | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // ✅ KORREKT - Respektiert manuelle Eingaben
+  // Abgeleitete Festsetzung bleibt im Formularzustand, weil Speichern,
+  // PDF und die Anzeige dieselben Felder lesen.
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     // Nur berechnen wenn calculationMode auf 'calculated' steht
     if (calculationMode === 'calculated') {
@@ -89,7 +92,10 @@ export const TaxCalculator: React.FC<TaxCalculatorProps> = ({ user }) => {
       }));
     }
     // Kein else-Block nötig - bei 'manual' werden die Werte nicht überschrieben
+    // Vollständige Partnerobjekte würden die Ableitung neu anstoßen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [calculationMode, partnerA.sek, partnerB.sek, jointData.gsek]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const handleCalculate = async () => {
     if (!user) {
@@ -98,6 +104,7 @@ export const TaxCalculator: React.FC<TaxCalculatorProps> = ({ user }) => {
     }
 
     setLoading(true);
+    setPending('calc');
     setError(null);
 
     try {
@@ -107,6 +114,7 @@ export const TaxCalculator: React.FC<TaxCalculatorProps> = ({ user }) => {
       setError(err instanceof Error ? err.message : 'Ein Fehler ist aufgetreten');
     } finally {
       setLoading(false);
+      setPending(null);
     }
   };
 
@@ -117,6 +125,7 @@ export const TaxCalculator: React.FC<TaxCalculatorProps> = ({ user }) => {
     }
 
     setLoading(true);
+    setPending('save');
     setError(null);
 
     try {
@@ -127,6 +136,7 @@ export const TaxCalculator: React.FC<TaxCalculatorProps> = ({ user }) => {
       setError(err instanceof Error ? err.message : 'Fehler beim Speichern');
     } finally {
       setLoading(false);
+      setPending(null);
     }
   };
 
@@ -231,6 +241,7 @@ export const TaxCalculator: React.FC<TaxCalculatorProps> = ({ user }) => {
     }
 
     setLoading(true);
+    setPending('pdf');
     setError(null);
 
     try {
@@ -245,195 +256,191 @@ export const TaxCalculator: React.FC<TaxCalculatorProps> = ({ user }) => {
       setError(error instanceof Error ? error.message : 'PDF-Download fehlgeschlagen');
     } finally {
       setLoading(false);
+      setPending(null);
     }
   };
 
+  const nameA = partnerA.name || 'Partner A';
+  const nameB = partnerB.name || 'Partner B';
+
   return (
-    <div className="space-y-6">
-      {/* Eingabeformular */}
-      <div className="card">
-                  <h2 className="text-xl font-semibold text-gray-900 mb-4">
-            Steuerdaten eingeben
-          </h2>
+    <div className="ledger">
+      <header className="ledger-head">
+        <div>
+          <h1>Veranlagung {year}</h1>
+          <p>
+            Tragen Sie beide Bescheide ein. Die gemeinsame Steuer wird
+            nach dem Anteil der festgesetzten Beträge geteilt.
+          </p>
+          {user?.steuernummer ? (
+            <p className="tax-id">Steuernummer {user.steuernummer}</p>
+          ) : null}
+        </div>
+        <div className="year-field">
+          <label className="form-label" htmlFor="veranlagungsjahr">
+            Jahr
+          </label>
+          <select
+            id="veranlagungsjahr"
+            value={year}
+            onChange={(event) => setYear(parseInt(event.target.value, 10))}
+            className="input-field"
+          >
+            {[2024, 2023, 2022, 2021, 2020].map((yearOption) => (
+              <option key={yearOption} value={yearOption}>
+                {yearOption}
+              </option>
+            ))}
+          </select>
+        </div>
+      </header>
 
-          {/* Steuernummer Anzeige */}
-          {user?.steuernummer && (
-            <div className="mb-4 p-3 bg-gray-50 border border-gray-200 rounded-lg">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-gray-700">Steuernummer:</span>
-                <span className="font-mono text-gray-900">{user.steuernummer}</span>
-              </div>
-            </div>
-          )}
+      <CalculationModeToggle
+        mode={calculationMode}
+        onModeChange={setCalculationMode}
+      />
+      <p className={calculationMode === 'calculated' ? 'note-warn' : 'note'}>
+        {calculationMode === 'manual'
+          ? 'Einkommensteuer und Solidaritätszuschlag übernehmen Sie aus dem Bescheid.'
+          : 'Die Näherung nutzt eine grobe Formel mit dem Grundfreibetrag 2024. Sie ersetzt den Bescheid nicht.'}
+      </p>
 
-          {/* Veranlagungsjahr über beide Spalten */}
-          <div className="mb-6 bg-blue-50 p-4 rounded-lg border border-blue-200">
-            <label className="form-label text-lg font-medium text-blue-800">Veranlagungsjahr</label>
-            <select
-              value={year}
-              onChange={(e) => setYear(parseInt(e.target.value))}
-              className="input-field w-full bg-white"
-            >
-              {[2024, 2023, 2022, 2021, 2020].map((yearOption) => (
-                <option key={yearOption} value={yearOption}>
-                  {yearOption}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Berechnungsmodus Toggle */}
-          <div className="mb-6">
-            <CalculationModeToggle
-              mode={calculationMode}
-              onModeChange={setCalculationMode}
+      <section className="section-block">
+        <h2>Personen</h2>
+        <div className="pair">
+          <div className="pair-col pair-a">
+            <TaxPartnerForm
+              partner={partnerA}
+              onPartnerChange={setPartnerA}
+              title={nameA}
+              calculationMode={calculationMode}
             />
           </div>
-
-          {/* Infobox für automatische Berechnung */}
-          {calculationMode === 'calculated' && (
-            <div className="mb-6 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-              <div className="flex items-start">
-                <div className="flex-shrink-0">
-                  <svg className="w-5 h-5 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-                  </svg>
-                </div>
-                <div className="ml-3">
-                  <h3 className="text-sm font-medium text-yellow-800">
-                    Hinweis zur automatischen Berechnung
-                  </h3>
-                  <div className="mt-2 text-sm text-yellow-700">
-                    <p>
-                      Bei der automatischen Berechnung wird nur eine sehr grobe Steuerformel verwendet,
-                      die nicht der offiziellen Ermittlungsmethode entspricht. Es handelt sich nur um Näherungswerte.
-                    </p>
-                    <p className="mt-2 font-medium">
-                      Empfehlung: Werte manuell aus der Steuererklärung übernehmen.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-        {/* Partner-Formulare - Grüne Blöcke (Festgesetzte Werte) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-          <TaxPartnerForm
-            partner={partnerA}
-            onPartnerChange={setPartnerA}
-            title="Partner A"
-            calculationMode={calculationMode}
-          />
-          <TaxPartnerForm
-            partner={partnerB}
-            onPartnerChange={setPartnerB}
-            title="Partner B"
-            calculationMode={calculationMode}
-          />
+          <div className="pair-col pair-b">
+            <TaxPartnerForm
+              partner={partnerB}
+              onPartnerChange={setPartnerB}
+              title={nameB}
+              calculationMode={calculationMode}
+            />
+          </div>
         </div>
+      </section>
 
-        {/* Gemeinsame Daten */}
-        <div className="mb-6">
-          <JointDataForm
-            jointData={jointData}
-            onJointDataChange={setJointData}
-            calculationMode={calculationMode}
-          />
+      <section className="joint-band">
+        <JointDataForm
+          jointData={jointData}
+          onJointDataChange={setJointData}
+          calculationMode={calculationMode}
+        />
+      </section>
+
+      <section className="section-block">
+        <h2>Bereits gezahlt</h2>
+        <p className="section-lead">
+          Lohnsteuer, Vorauszahlungen und Solidaritätszuschlag, die schon
+          geleistet wurden.
+        </p>
+        <div className="pair">
+          <div className="pair-col pair-a">
+            <PaidAmountsForm
+              partner={partnerA}
+              onPartnerChange={setPartnerA}
+              title={nameA}
+            />
+          </div>
+          <div className="pair-col pair-b">
+            <PaidAmountsForm
+              partner={partnerB}
+              onPartnerChange={setPartnerB}
+              title={nameB}
+            />
+          </div>
         </div>
+      </section>
 
-        {/* Bereits gezahlte Beträge - Blaue Blöcke */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-          <PaidAmountsForm
-            partner={partnerA}
-            onPartnerChange={setPartnerA}
-            title="Partner A"
-          />
-          <PaidAmountsForm
-            partner={partnerB}
-            onPartnerChange={setPartnerB}
-            title="Partner B"
-          />
+      <section className="section-block">
+        <h2>Zwischenstand</h2>
+        <p className="section-lead">
+          Festgesetzte Steuer der Einzelveranlagung gegen das bereits
+          Gezahlte. Die faire Aufteilung folgt mit der Berechnung.
+        </p>
+        <div className="pair">
+          <div className="pair-col pair-a">
+            <CalculatedValuesForm partner={partnerA} title={nameA} />
+          </div>
+          <div className="pair-col pair-b">
+            <CalculatedValuesForm partner={partnerB} title={nameB} />
+          </div>
         </div>
+      </section>
 
-        {/* Berechnete Werte - Lila Blöcke */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-          <CalculatedValuesForm
-            partner={partnerA}
-            title="Partner A"
-          />
-          <CalculatedValuesForm
-            partner={partnerB}
-            title="Partner B"
-          />
-        </div>
-
-        <div className="flex gap-4 mt-6">
+      <div className="ledger-actions">
+        <div className="action-group">
+          <button type="button" onClick={handleReset} className="btn-secondary">
+            Eingaben leeren
+          </button>
           <button
+            type="button"
             onClick={handleSave}
             disabled={loading}
-            className="btn-secondary disabled:opacity-50 disabled:cursor-not-allowed"
+            className="btn-secondary"
           >
-            {loading ? (
+            {pending === 'save' ? (
               <>
-                <LoadingSpinner className="w-4 h-4 mr-2" />
-                Speichere...
+                <LoadingSpinner size="sm" />
+                Speichert…
               </>
             ) : (
               'Speichern'
             )}
           </button>
-
           <button
-            onClick={handleCalculate}
-            disabled={loading}
-            className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {loading ? (
-              <>
-                <LoadingSpinner className="w-4 h-4 mr-2" />
-                Berechne...
-              </>
-            ) : (
-              'Berechnung starten'
-            )}
-          </button>
-
-          <button
-            onClick={handleReset}
-            className="btn-secondary"
-          >
-            Zurücksetzen
-          </button>
-
-          <button
+            type="button"
             onClick={handlePdfDownload}
             disabled={loading || (!partnerA.sek && !partnerB.sek)}
-            className="btn-secondary disabled:opacity-50 disabled:cursor-not-allowed"
+            className="btn-secondary"
           >
-            {loading ? (
+            {pending === 'pdf' ? (
               <>
-                <LoadingSpinner className="w-4 h-4 mr-2" />
-                Generiere PDF...
+                <LoadingSpinner size="sm" />
+                PDF wird erstellt…
               </>
             ) : (
               <>
-                <FileDown className="w-4 h-4 mr-2" />
-                PDF Download
+                <FileDown className="w-4 h-4" aria-hidden="true" />
+                PDF herunterladen
               </>
             )}
           </button>
         </div>
-
-        {error && (
-          <ErrorMessage message={error} />
-        )}
+        <button
+          type="button"
+          onClick={handleCalculate}
+          disabled={loading}
+          className="btn-primary"
+        >
+          {pending === 'calc' ? (
+            <>
+              <LoadingSpinner size="sm" />
+              Berechnet…
+            </>
+          ) : (
+            'Aufteilung berechnen'
+          )}
+        </button>
       </div>
 
-      {/* Ergebnis */}
-      {result && (
-        <TaxResultComponent result={result} partnerA={partnerA} partnerB={partnerB} jointData={jointData} />
-      )}
+      {error ? <ErrorMessage message={error} /> : null}
+
+      {result ? (
+        <TaxResultComponent
+          result={result}
+          partnerA={partnerA}
+          partnerB={partnerB}
+          jointData={jointData}
+        />
+      ) : null}
     </div>
   );
 };

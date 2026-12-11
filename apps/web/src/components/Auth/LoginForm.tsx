@@ -33,7 +33,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onLogin }) => {
       } else {
         setError(data.error || 'Login fehlgeschlagen');
       }
-    } catch (err) {
+    } catch {
       setError('Verbindungsfehler. Bitte versuchen Sie es erneut.');
     } finally {
       setLoading(false);

@@ -1,75 +1,85 @@
 'use client';
 
-import React from 'react';
-import { TaxPartner } from '@steuer-fair/shared';
+import type { TaxPartner } from '@steuer-fair/shared';
 
 interface PaidAmountsFormProps {
-  partner: TaxPartner;
-  onPartnerChange: (partner: TaxPartner) => void;
-  title: string;
+	partner: TaxPartner;
+	onPartnerChange: (partner: TaxPartner) => void;
+	title: string;
 }
 
-export const PaidAmountsForm: React.FC<PaidAmountsFormProps> = ({
-  partner,
-  onPartnerChange,
-  title
-}) => {
-  const handleChange = (field: keyof TaxPartner, value: string | number) => {
-    onPartnerChange({
-      ...partner,
-      [field]: value
-    });
-  };
+export const PaidAmountsForm = ({
+	partner,
+	onPartnerChange,
+	title,
+}: PaidAmountsFormProps) => {
+	const handleChange = (
+		field: keyof TaxPartner,
+		value: string | number
+	) => {
+		onPartnerChange({
+			...partner,
+			[field]: value,
+		});
+	};
 
-  return (
-    <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
-      <h4 className="text-sm font-medium text-blue-800 mb-3">
-        {title} - Bereits gezahlte Beträge
-      </h4>
-      
-      <div className="space-y-3">
-        {/* Bereits gezahlte Lohnsteuer */}
-        <div>
-          <label className="form-label text-blue-800">Bereits gezahlte Lohnsteuer (€)</label>
-          <input
-            type="number"
-            value={partner.gl || ''}
-            onChange={(e) => handleChange('gl', parseFloat(e.target.value) || 0)}
-            placeholder="0"
-            min="0"
-            step="0.01"
-            className="input-field bg-white"
-          />
-        </div>
+	return (
+		<div className="field-stack">
+			<h3 className="partner-name">{title}</h3>
 
-        {/* Bereits gezahlte Vorauszahlung */}
-        <div>
-          <label className="form-label text-blue-800">Bereits gezahlte Vorauszahlung (€)</label>
-          <input
-            type="number"
-            value={partner.gve || ''}
-            onChange={(e) => handleChange('gve', parseFloat(e.target.value) || 0)}
-            placeholder="0"
-            min="0"
-            step="0.01"
-            className="input-field bg-white"
-          />
-        </div>
+			<div>
+				<label className="form-label" htmlFor={`${partner.id}-gl`}>
+					Lohnsteuer
+				</label>
+				<input
+					id={`${partner.id}-gl`}
+					type="number"
+					value={partner.gl || ''}
+					onChange={(event) =>
+						handleChange('gl', parseFloat(event.target.value) || 0)
+					}
+					placeholder="0"
+					min="0"
+					step="0.01"
+					className="input-field"
+				/>
+			</div>
 
-        {/* Bereits gezahlter Soli */}
-        <div>
-          <label className="form-label text-blue-800">Bereits gezahlter Soli (€)</label>
-          <input
-            type="number"
-            value={partner.gs || ''}
-            onChange={(e) => handleChange('gs', parseFloat(e.target.value) || 0)}
-            placeholder="0"
-            min="0"
-            step="0.01"
-            className="input-field bg-white"
-          />
-        </div>
-      </div>
-    </div>
-  );
+			<div>
+				<label className="form-label" htmlFor={`${partner.id}-gve`}>
+					Vorauszahlungen
+				</label>
+				<input
+					id={`${partner.id}-gve`}
+					type="number"
+					value={partner.gve || ''}
+					onChange={(event) =>
+						handleChange('gve', parseFloat(event.target.value) || 0)
+					}
+					placeholder="0"
+					min="0"
+					step="0.01"
+					className="input-field"
+				/>
+			</div>
+
+			<div>
+				<label className="form-label" htmlFor={`${partner.id}-gs`}>
+					Solidaritätszuschlag
+				</label>
+				<input
+					id={`${partner.id}-gs`}
+					type="number"
+					value={partner.gs || ''}
+					onChange={(event) =>
+						handleChange('gs', parseFloat(event.target.value) || 0)
+					}
+					placeholder="0"
+					min="0"
+					step="0.01"
+					className="input-field"
+				/>
+			</div>
+		</div>
+	);
 };

@@ -10,6 +10,26 @@ export const formatCurrency = (amount: number): string => {
   }).format(amount);
 };
 
+export const balanceClass = (amount: number): string => {
+  if (amount > 0) {
+    return 'money-debit';
+  }
+  if (amount < 0) {
+    return 'money-credit';
+  }
+  return '';
+};
+
+export const formatBalance = (amount: number): string => {
+  if (amount > 0) {
+    return `Nachzahlung ${formatCurrency(amount)}`;
+  }
+  if (amount < 0) {
+    return `Erstattung ${formatCurrency(Math.abs(amount))}`;
+  }
+  return 'Ausgeglichen';
+};
+
 /**
  * Formatiert eine Zahl als Prozent
  */

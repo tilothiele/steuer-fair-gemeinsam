@@ -25,21 +25,30 @@ export const keycloak = getKeycloak();
 
 let initPromise: Promise<boolean> | null = null;
 
+const alreadyInitialized = (error: unknown) => {
+  const message = error instanceof Error ? error.message : String(error);
+  return message.includes('can only be initialized once');
+};
+
 export const initKeycloak = () => {
+  const instance = getKeycloak();
+
+  if (!instance) {
+    return Promise.reject(
+      new Error('Keycloak ist nur im Browser verfügbar')
+    );
+  }
+
+  if (instance.didInitialize) {
+    return Promise.resolve(!!instance.authenticated);
+  }
+
   if (initPromise) {
     return initPromise;
   }
 
-  initPromise = new Promise<boolean>((resolve, reject) => {
-    const keycloakInstance = getKeycloak();
-    
-    if (!keycloakInstance) {
-      reject(new Error('Keycloak ist nur im Browser verfügbar'));
-      return;
-    }
-    
-    // Einfachere Konfiguration für die Entwicklung
-    keycloakInstance
+  try {
+    initPromise = instance
       .init({
         onLoad: 'login-required',
         pkceMethod: 'S256',
@@ -48,14 +57,23 @@ export const initKeycloak = () => {
       })
       .then((authenticated) => {
         console.log('Keycloak initialisiert:', authenticated);
-        resolve(authenticated);
+        return authenticated;
       })
-      .catch((error) => {
+      .catch((error: unknown) => {
+        if (instance.didInitialize || alreadyInitialized(error)) {
+          return !!instance.authenticated;
+        }
+        initPromise = null;
         console.error('Keycloak Initialisierungsfehler:', error);
-        initPromise = null; // Reset promise on error
-        reject(error);
+        throw error;
       });
-  });
+  } catch (error) {
+    if (instance.didInitialize || alreadyInitialized(error)) {
+      initPromise = Promise.resolve(!!instance.authenticated);
+      return initPromise;
+    }
+    throw error;
+  }
 
   return initPromise;
 };
