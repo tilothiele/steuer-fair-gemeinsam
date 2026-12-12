@@ -20,12 +20,10 @@ const nextConfig = {
 		root,
 	},
 	transpilePackages: ['@steuer-fair/shared'],
+	serverExternalPackages: ['knex', 'pg'],
 	agentRules: false,
 	experimental: {
 		agentUpgrade: false,
-	},
-	env: {
-		NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
 	},
 };
 

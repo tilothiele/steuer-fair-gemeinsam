@@ -16,11 +16,11 @@ services:
     networks:
       - steuer-fair-network
 
-  api:
+  web:
     build:
       context: .
-      dockerfile: apps/api/Dockerfile
-    container_name: steuer-fair-api
+      dockerfile: apps/web/Dockerfile
+    container_name: steuer-fair-web
     environment:
       DB_HOST: postgres
       DB_PORT: 5432
@@ -28,25 +28,13 @@ services:
       DB_USER: postgres
       DB_PASSWORD: password
       NODE_ENV: production
-    ports:
-      - "3001:3001"
-    depends_on:
-      - postgres
-    networks:
-      - steuer-fair-network
-
-  web:
-    build:
-      context: .
-      dockerfile: apps/web/Dockerfile
-    container_name: steuer-fair-web
-    environment:
-      NEXT_PUBLIC_API_URL: http://localhost:3001
-      NODE_ENV: production
+      KEYCLOAK_URL: https://auth.swingdog.home64.de
+      KEYCLOAK_REALM: TTSOFT
+      KEYCLOAK_CLIENT_ID: steuer-fair-web
     ports:
       - "3000:3000"
     depends_on:
-      - api
+      - postgres
     networks:
       - steuer-fair-network
 

@@ -1,62 +1,43 @@
 FROM node:20-alpine AS base
-
-# Install dependencies only when needed
-FROM base AS deps
-RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
-# Copy shared package first
-COPY packages/shared ./packages/shared
+FROM base AS build
+RUN apk add --no-cache libc6-compat
 
-# Install dependencies for shared package
+COPY packages/shared/package.json packages/shared/package-lock.json /app/packages/shared/
 WORKDIR /app/packages/shared
 RUN npm ci
+COPY packages/shared/ /app/packages/shared/
+RUN npm run build && rm -rf node_modules
 
-# Build shared package
-RUN npm run build
-WORKDIR /app
+WORKDIR /app/apps/web
+COPY apps/web/package.json apps/web/package-lock.json ./
+RUN npm ci \
+	&& rm -rf node_modules/@steuer-fair/shared \
+	&& mkdir -p node_modules/@steuer-fair/shared \
+	&& cp -a /app/packages/shared/package.json /app/packages/shared/dist node_modules/@steuer-fair/shared/
 
-# Install dependencies for main app
-COPY apps/web/package.json ./
-RUN npm install
-
-# Rebuild the source code only when needed
-FROM base AS builder
-WORKDIR /app
-COPY --from=deps /app/node_modules ./node_modules
-COPY --from=deps /app/packages ./packages
-COPY apps/web/package.json ./
-COPY apps/web/ ./
-
-
-RUN rm -rf node_modules/@steuer-fair && mkdir -p node_modules/@steuer-fair && cp -r packages/shared node_modules/@steuer-fair/shared
-
-# Build the application
+COPY apps/web/next.config.mjs apps/web/tsconfig.json apps/web/postcss.config.js apps/web/tailwind.config.js ./
+COPY apps/web/src ./src
+COPY apps/web/public ./public
+COPY apps/web/migrations ./migrations
 RUN npm run build
 
-#RUN pwd && ls -la
-#RUN find / -name "standalone"
-
-# Production image, copy all the files and run the app
 FROM base AS runner
+ENV NODE_ENV=production
 WORKDIR /app
 
-ENV NODE_ENV=production
+RUN addgroup --system --gid 1001 nodejs \
+	&& adduser --system --uid 1001 --ingroup nodejs nextjs
 
-RUN addgroup --system --gid 1001 nodejs
-RUN adduser --system --uid 1001 nextjs
-
-COPY --from=builder /app/.next/standalone ./
-COPY --from=builder /app/.next/static ./.next/static
-
-# Copy public directory from builder stage
-COPY --from=builder /app/public ./public
+COPY --from=build --chown=nextjs:nodejs /app/apps/web/.next/standalone ./
+COPY --from=build --chown=nextjs:nodejs /app/apps/web/.next/static ./apps/web/.next/static
+COPY --from=build --chown=nextjs:nodejs /app/apps/web/public ./apps/web/public
+COPY --from=build --chown=nextjs:nodejs /app/apps/web/migrations ./apps/web/migrations
 
 USER nextjs
-
 EXPOSE 3000
-
 ENV PORT=3000
-ENV HOSTNAME="0.0.0.0"
-
+ENV HOSTNAME=0.0.0.0
+WORKDIR /app/apps/web
 CMD ["node", "server.js"]

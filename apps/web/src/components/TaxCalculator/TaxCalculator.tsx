@@ -12,7 +12,6 @@ import { TaxCalculationResult as TaxResultComponent } from './TaxCalculationResu
 import { TaxApiService } from '../../services/api';
 import { LoadingSpinner } from '../UI/LoadingSpinner';
 import { ErrorMessage } from '../UI/ErrorMessage';
-import { FileDown } from 'lucide-react';
 
 interface TaxCalculatorProps {
   user?: User;
@@ -58,11 +57,11 @@ export const TaxCalculator: React.FC<TaxCalculatorProps> = ({ user }) => {
 
   const [result, setResult] = useState<TaxCalculationResult | null>(null);
   const [loading, setLoading] = useState(false);
-  const [pending, setPending] = useState<'save' | 'calc' | 'pdf' | null>(null);
+  const [pending, setPending] = useState<'save' | 'calc' | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Abgeleitete Festsetzung bleibt im Formularzustand, weil Speichern,
-  // PDF und die Anzeige dieselben Felder lesen.
+  // Abgeleitete Festsetzung bleibt im Formularzustand, weil Speichern
+  // und die Anzeige dieselben Felder lesen.
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     // Nur berechnen wenn calculationMode auf 'calculated' steht
@@ -229,37 +228,6 @@ export const TaxCalculator: React.FC<TaxCalculatorProps> = ({ user }) => {
     setError(null);
   };
 
-  const handlePdfDownload = async () => {
-    if (!user) {
-      setError('Benutzer nicht angemeldet');
-      return;
-    }
-
-    if (!partnerA.sek && !partnerB.sek) {
-      setError('Bitte geben Sie mindestens ein steuerpflichtiges Einkommen ein');
-      return;
-    }
-
-    setLoading(true);
-    setPending('pdf');
-    setError(null);
-
-    try {
-      await TaxApiService.downloadPdf(
-        partnerA,
-        partnerB,
-        jointData,
-        year,
-        user.loginId
-      );
-    } catch (error) {
-      setError(error instanceof Error ? error.message : 'PDF-Download fehlgeschlagen');
-    } finally {
-      setLoading(false);
-      setPending(null);
-    }
-  };
-
   const nameA = partnerA.name || 'Partner A';
   const nameB = partnerB.name || 'Partner B';
 
@@ -393,24 +361,6 @@ export const TaxCalculator: React.FC<TaxCalculatorProps> = ({ user }) => {
               </>
             ) : (
               'Speichern'
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={handlePdfDownload}
-            disabled={loading || (!partnerA.sek && !partnerB.sek)}
-            className="btn-secondary"
-          >
-            {pending === 'pdf' ? (
-              <>
-                <LoadingSpinner size="sm" />
-                PDF wird erstellt…
-              </>
-            ) : (
-              <>
-                <FileDown className="w-4 h-4" aria-hidden="true" />
-                PDF herunterladen
-              </>
             )}
           </button>
         </div>

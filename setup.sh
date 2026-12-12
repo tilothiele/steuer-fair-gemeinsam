@@ -45,7 +45,6 @@ echo -e "${GREEN}✅ Node.js Version $(node -v) ist kompatibel${NC}"
 
 # Verzeichnisse erstellen
 echo -e "${BLUE}Erstelle Verzeichnisse...${NC}"
-mkdir -p apps/api/logs
 mkdir -p infrastructure/postgres
 mkdir -p infrastructure/nginx
 
@@ -59,12 +58,6 @@ cd ../..
 # Root Dependencies installieren
 echo -e "${BLUE}Installiere Root Dependencies...${NC}"
 npm install
-
-# API Dependencies installieren
-echo -e "${BLUE}Installiere API Dependencies...${NC}"
-cd apps/api
-npm install
-cd ../..
 
 # Web Dependencies installieren
 echo -e "${BLUE}Installiere Web Dependencies...${NC}"
@@ -101,8 +94,6 @@ echo "   - Docker: npm run docker:up"
 echo ""
 echo -e "${BLUE}Verfügbare Scripts:${NC}"
 echo "  npm run dev          - Entwicklungsserver"
-echo "  npm run dev:web      - Nur Frontend"
-echo "  npm run dev:api      - Nur Backend"
 echo "  npm run docker:up    - Docker Services starten"
 echo "  npm run docker:down  - Docker Services stoppen"
 echo ""

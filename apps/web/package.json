@@ -13,11 +13,12 @@
   "dependencies": {
     "@hookform/resolvers": "^3.3.2",
     "@steuer-fair/shared": "file:../../packages/shared",
-    "axios": "^1.6.2",
     "clsx": "^2.0.0",
     "keycloak-js": "^26.2.0",
+    "knex": "^3.1.0",
     "lucide-react": "^1.90.0",
     "next": "16.5.1",
+    "pg": "^8.11.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.48.2",
@@ -27,6 +28,7 @@
   },
   "devDependencies": {
     "@types/node": "^20.10.5",
+    "@types/pg": "^8.10.9",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.4.16",

@@ -43,7 +43,6 @@ echo -e "${GREEN}✅ Node.js Version $(node -v) ist kompatibel${NC}"
 
 # Verzeichnisse erstellen
 echo -e "${BLUE}Erstelle Verzeichnisse...${NC}"
-mkdir -p apps/api/logs
 mkdir -p infrastructure/postgres
 mkdir -p infrastructure/nginx
 
@@ -56,12 +55,6 @@ echo -e "${BLUE}Installiere und baue Shared Package...${NC}"
 cd packages/shared
 npm install
 npm run build
-cd ../..
-
-# API installieren
-echo -e "${BLUE}Installiere API Dependencies...${NC}"
-cd apps/api
-npm install
 cd ../..
 
 # Web installieren
@@ -86,13 +79,9 @@ echo -e "${BLUE}Nächste Schritte:${NC}"
 echo "1. Bearbeiten Sie .env mit Ihren Werten"
 echo "2. Starten Sie die Anwendung:"
 echo "   - Entwicklung: npm run dev"
-echo "   - Nur Frontend: npm run dev:web"
-echo "   - Nur Backend: npm run dev:api"
 echo ""
 echo -e "${BLUE}Verfügbare Scripts:${NC}"
-echo "  npm run dev          - Entwicklungsserver (Frontend + Backend)"
-echo "  npm run dev:web      - Nur Frontend (Port 3000)"
-echo "  npm run dev:api      - Nur Backend (Port 3001)"
+echo "  npm run dev          - Entwicklungsserver (Port 3000)"
 echo "  npm run build        - Alle Packages bauen"
 echo ""
 echo -e "${GREEN}Viel Erfolg mit Steuer-Fair-Gemeinsam!${NC}"

@@ -2,7 +2,7 @@ import { TaxPartner, TaxCalculationResult, JointTaxData } from '../types/tax-mod
 
 /**
  * Zentraler Service für alle Steuerberechnungen
- * Wird sowohl für UI als auch PDF verwendet
+ * Wird von der Web-Oberfläche verwendet
  */
 export class TaxCalculationService {
 
@@ -124,7 +124,7 @@ export class TaxCalculationService {
   }
 
   /**
-   * Berechnet die Werte für die UI-Anzeige (gleiche Logik wie PDF)
+   * Berechnet die Werte für die UI-Anzeige
    */
   static calculatePartnerDisplayValues(partner: TaxPartner): {
     haetteZahlenMuessen: number;

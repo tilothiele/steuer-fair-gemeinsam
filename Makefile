@@ -1,18 +1,16 @@
+.PHONY: container docker-push
 
-.PHONY: backend-container frontend-container
+# REGISTRY setzt das Namenspräfix, VERSION den Tag. Sonst bleibt der Name
+# lokal und der Tag ist latest.
+IMAGE_TAG := $(if $(VERSION),$(VERSION),latest)
+IMAGE_PREFIX := $(if $(REGISTRY),$(REGISTRY)/,)
+IMAGE := $(IMAGE_PREFIX)steuer-fair-web:$(IMAGE_TAG)
 
-backend-container:
-	docker build -t steuer-fair-backend -f apps/api/Dockerfile .
+container:
+	docker build -t $(IMAGE) -f apps/web/Dockerfile .
 
-frontend-container:
-	docker build -t steuer-fair-frontend -f apps/web/Dockerfile .
+docker-push: container
+	docker push $(IMAGE)
 
-run-backend:
-	docker run -p 3001:3001 --env-file apps/api/.env steuer-fair-backend
-
-run-frontend:
-	docker run -p 3000:3000 steuer-fair-frontend
-
-run-all:
-	docker run -p 3001:3001 steuer-fair-backend && docker run -p 3000:3000 steuer-fair-frontend
-
+run:
+	docker run -p 3000:3000 --env-file apps/web/.env $(IMAGE)
